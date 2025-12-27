@@ -1,0 +1,227 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8">
+  <title>Auto-évaluation professionnelle | Santé</title>
+
+  <!-- Chart.js -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+  <style>
+    body {
+      font-family: "Segoe UI", Roboto, Arial, sans-serif;
+      background-color: #f5f7fa;
+      color: #1f2d3d;
+      max-width: 900px;
+      margin: auto;
+      padding: 30px;
+    }
+
+    h1, h2 {
+      color: #1e88e5;
+    }
+
+    p {
+      line-height: 1.6;
+    }
+
+    .section {
+      margin-top: 40px;
+    }
+
+    .instructions {
+      font-style: italic;
+      color: #555;
+      margin-bottom: 20px;
+    }
+
+    .scale {
+      font-weight: bold;
+      margin-bottom: 20px;
+    }
+
+    .question {
+      background-color: #ffffff;
+      padding: 20px;
+      margin-bottom: 20px;
+      border-radius: 6px;
+      border-left: 6px solid #1e88e5;
+      box-shadow: 0 2px 6px rgba(0,0,0,0.05);
+    }
+
+    label {
+      margin-right: 15px;
+    }
+
+    button {
+      background-color: #1e88e5;
+      color: white;
+      border: none;
+      padding: 12px 25px;
+      font-size: 16px;
+      border-radius: 6px;
+      cursor: pointer;
+      margin-top: 30px;
+    }
+
+    button:hover {
+      background-color: #1565c0;
+    }
+
+    #resultats {
+      margin-top: 40px;
+    }
+
+    .disclaimer {
+      font-size: 0.9em;
+      color: #666;
+      margin-top: 40px;
+    }
+  </style>
+</head>
+
+<body>
+
+  <h1>Auto-évaluation professionnelle</h1>
+
+  <p>
+    Cette plateforme est destinée aux professionnels de santé souhaitant
+    évaluer leur niveau de fatigue émotionnelle et leur relation empathique
+    avec les patients.
+  </p>
+
+  <p>
+    L’évaluation est <strong>anonyme</strong> et vise la prévention et la prise
+    de conscience.
+  </p>
+
+  <!-- ================= BURNOUT ================= -->
+
+  <div class="section">
+    <h2>Évaluation du burn-out professionnel</h2>
+
+    <p class="instructions">
+      Veuillez indiquer à quelle fréquence chaque affirmation correspond
+      à votre expérience professionnelle actuelle.
+    </p>
+
+    <div class="scale">
+      0 Jamais · 1 Rarement · 2 Parfois · 3 Souvent · 4 Toujours
+    </div>
+
+    <div id="burnout"></div>
+  </div>
+
+  <!-- ================= EMPATHIE ================= -->
+
+  <div class="section">
+    <h2>Évaluation de l’empathie envers les patients</h2>
+
+    <div class="scale">
+      0 Jamais · 1 Rarement · 2 Parfois · 3 Souvent · 4 Toujours
+    </div>
+
+    <div id="empathie"></div>
+  </div>
+
+  <button onclick="evaluer()">Afficher les résultats</button>
+
+  <!-- ================= RESULTATS ================= -->
+
+  <div id="resultats">
+    <canvas id="graphique"></canvas>
+    <div id="interpretation"></div>
+  </div>
+
+  <p class="disclaimer">
+    ⚠️ Cette auto-évaluation est informative et ne constitue pas un diagnostic médical.
+  </p>
+
+<script>
+  const burnoutQuestions = [
+    "Je me sens émotionnellement vidé(e) par mon travail.",
+    "Je me sens fatigué(e) lorsque je pense au travail à accomplir.",
+    "Il m’arrive de traiter certains patients de manière impersonnelle.",
+    "J’ai le sentiment de ne pas accomplir grand-chose d’important dans mon travail.",
+    "Je me sens devenu(e) moins sensible aux émotions de mes patients."
+  ];
+
+  const empathieQuestions = [
+    "Je m’efforce de comprendre les émotions de mes patients.",
+    "Je me sens concerné(e) lorsque mes patients sont bouleversés.",
+    "La compréhension émotionnelle est aussi importante que les soins techniques.",
+    "Je fais attention à ce que mes patients expriment, même sans mots.",
+    "J’essaie de me mettre à la place du patient pour mieux le soigner."
+  ];
+
+  function afficherQuestions(questions, containerId, prefix) {
+    const container = document.getElementById(containerId);
+    questions.forEach((q, i) => {
+      let html = `<div class="question"><p>${q}</p>`;
+      for (let v = 0; v <= 4; v++) {
+        html += `
+          <label>
+            <input type="radio" name="${prefix}${i}" value="${v}"> ${v}
+          </label>`;
+      }
+      html += `</div>`;
+      container.innerHTML += html;
+    });
+  }
+
+  afficherQuestions(burnoutQuestions, "burnout", "b");
+  afficherQuestions(empathieQuestions, "empathie", "e");
+
+  function calculerScore(prefix, total) {
+    let score = 0;
+    for (let i = 0; i < total; i++) {
+      const choix = document.querySelector(`input[name="${prefix}${i}"]:checked`);
+      if (choix) score += parseInt(choix.value);
+    }
+    return score;
+  }
+
+  function interpretationBurnout(score) {
+    if (score <= 6) return "Risque faible de burn-out.";
+    if (score <= 13) return "Risque modéré de burn-out.";
+    return "Risque élevé de burn-out.";
+  }
+
+  function interpretationEmpathie(score) {
+    if (score <= 6) return "Niveau d’empathie faible.";
+    if (score <= 13) return "Niveau d’empathie modéré.";
+    return "Niveau d’empathie élevé.";
+  }
+
+  function evaluer() {
+    const burnoutScore = calculerScore("b", 5);
+    const empathieScore = calculerScore("e", 5);
+
+    document.getElementById("interpretation").innerHTML = `
+      <h3>Interprétation</h3>
+      <p><strong>Burn-out :</strong> ${interpretationBurnout(burnoutScore)}</p>
+      <p><strong>Empathie :</strong> ${interpretationEmpathie(empathieScore)}</p>
+    `;
+
+    const ctx = document.getElementById("graphique");
+    new Chart(ctx, {
+      type: "bar",
+      data: {
+        labels: ["Burn-out", "Empathie"],
+        datasets: [{
+          label: "Score",
+          data: [burnoutScore, empathieScore],
+          backgroundColor: ["#c62828", "#2e7d32"]
+        }]
+      },
+      options: {
+        scales: {
+          y: { beginAtZero: true, max: 20 }
+        }
+      }
+    });
+  }
+</script>
+
+</body>
+</html>
